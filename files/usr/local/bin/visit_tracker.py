@@ -17,6 +17,10 @@ På kiosker (COMPUTER_TYPE=kiosk) får varje besök också apps: vilka tjänster
 Kiosken (electron-kiosk, usage.js) skriver varje byte av aktiv tjänst till APP_USAGE_FILE; här klipps tiden till besökets
 start och slut och summeras per tjänst. Bara tjänstens konfigurerade adress och namn, tid på förstasidan räknas inte.
 
+På gästdatorer som kräver inloggning (ALMA_LOGIN=true) räknas bara besök där någon har loggat in: besöket börjar när .xinitrc
+skriver tiden för inloggningen till LOGIN_FILE och slutar vid utloggning, att tiden tar slut, inaktivitet eller att sessionen
+avslutas. Den som bara rör skärmen eller inloggningsrutan utan att logga in räknas inte.
+
 Körs av visit-tracker.service som root (krävs för /dev/input). Gör ingenting på skyltar.
 """
 
@@ -46,6 +50,9 @@ LAST_INPUT_EVERY = 2  # skrivs högst så här ofta (sekunder)
 APP_USAGE_FILE = "/run/publicom-guest/app-usage"
 APP_USAGE_OWNER = "guest"
 APP_USAGE_MAX_BYTES = 256 * 1024
+# Skrivs av .xinitrc (guest) när någon har loggat in: epoch-sekunder. Tas bort när en ny session börjar.
+# Gäller bara gästdatorer med ALMA_LOGIN=true (requires_login)
+LOGIN_FILE = "/run/publicom-guest/login-at"
 MAX_APPS_PER_VISIT = 36
 TICK = 5
 RESCAN_EVERY = 30
@@ -177,6 +184,39 @@ def app_usage(events, start, end):
     return apps[:MAX_APPS_PER_VISIT]
 
 
+def requires_login(config):
+    """Gästdator med inloggning: bara besök där någon har loggat in räknas (samma regel för gästdator som i .xinitrc)."""
+    return config.get("COMPUTER_TYPE") not in ("searchcomputer", "signage", "kiosk") and config.get("ALMA_LOGIN") == "true"
+
+
+def read_login_time(path=LOGIN_FILE, owner_uid=None):
+    """Tiden (epoch) då någon loggade in, eller None om ingen är inloggad. Filen skrivs av gästen och läses här som root, så den
+    kontrolleras som i read_app_events (vanlig fil, ägd av gästkontot, inga länkar, liten)."""
+    if owner_uid is None:
+        try:
+            owner_uid = pwd.getpwnam(APP_USAGE_OWNER).pw_uid
+        except KeyError:
+            return None
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != owner_uid or st.st_nlink != 1 or st.st_size > 64:
+            return None
+        data = os.read(fd, 64).decode("ascii", "replace").strip()
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    try:
+        t = float(data)
+    except ValueError:
+        return None
+    return t if t > 0 else None
+
+
 def write_last_input(now, paths=LAST_INPUT_FILES):
     """Skriver tiden för senaste riktiga inmatning (hel sekund) till filerna som finns i en katalog som finns; fel ignoreras."""
     for path in paths:
@@ -250,12 +290,17 @@ def main():
     active_ticks = set()  # 5-sekundersintervall med aktivitet under besöket
 
     kiosk = config.get("COMPUTER_TYPE") == "kiosk"
+    login = requires_login(config)
+    last_login = None  # inloggningen som det senaste besöket hörde till (samma fil räknas inte två gånger)
+    if login:
+        log("Gästdator med inloggning: räknar bara besök efter inloggning")
 
     def end_visit(reason):
         nonlocal started, last_input, active_ticks
         if started is None:
             return
-        if len(active_ticks) < MIN_ACTIVE_TICKS:
+        # En inloggning räknas alltid (den är själva besöket); annars krävs riktig aktivitet
+        if not login and len(active_ticks) < MIN_ACTIVE_TICKS:
             log(f"Ignorerade kort aktivitet {time.strftime('%H:%M:%S', time.localtime(started))} (inget besök)")
         else:
             queue_visit(started, last_input, reason, app_usage(read_app_events(), started, last_input) if kiosk else None)
@@ -291,10 +336,24 @@ def main():
             if now - last_input_written >= LAST_INPUT_EVERY:
                 write_last_input(now)
                 last_input_written = now
-            if started is None:
-                started = now
-            last_input = now
-            active_ticks.add(int(now // TICK))
+            if login:
+                # Aktivitet före inloggningen startar inget besök, den förlänger bara ett pågående
+                if started is not None:
+                    last_input = now
+            else:
+                if started is None:
+                    started = now
+                last_input = now
+                active_ticks.add(int(now // TICK))
+
+        if login:
+            login_at = read_login_time()
+            if login_at is None:
+                if started is not None:
+                    end_visit(take_reason() or "end")  # sessionen är avslutad
+            elif started is None and login_at != last_login:
+                started = last_input = min(login_at, now)
+                last_login = login_at
 
         # Utloggning eller att tiden tog slut: besöket är slut direkt (klicket på Logga ut hör till
         # det), nästa besökare börjar ett nytt

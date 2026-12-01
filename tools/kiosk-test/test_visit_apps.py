@@ -77,5 +77,38 @@ class AppUsage(unittest.TestCase):
             self.assertFalse(os.path.exists(saknas))
 
 
+class Inloggning(unittest.TestCase):
+    def test_bara_gastdator_med_inloggning_kraver_den(self):
+        self.assertTrue(vt.requires_login({"COMPUTER_TYPE": "guestcomputer", "ALMA_LOGIN": "true"}))
+        self.assertTrue(vt.requires_login({"ALMA_LOGIN": "true"}))  # typ saknas = gästdator, som i .xinitrc
+        self.assertFalse(vt.requires_login({"COMPUTER_TYPE": "guestcomputer", "ALMA_LOGIN": "false"}))
+        self.assertFalse(vt.requires_login({"COMPUTER_TYPE": "guestcomputer"}))
+        for t in ("searchcomputer", "signage", "kiosk"):
+            self.assertFalse(vt.requires_login({"COMPUTER_TYPE": t, "ALMA_LOGIN": "true"}))
+
+    def test_inloggningstiden_lases_och_skrap_ignoreras(self):
+        uid = os.getuid()
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "login-at")
+            self.assertIsNone(vt.read_login_time(p, uid))
+            for text, want in (("1700000000\n", 1700000000.0), ("abc", None), ("-5", None), ("0", None), ("", None)):
+                with open(p, "w") as f:
+                    f.write(text)
+                self.assertEqual(vt.read_login_time(p, uid), want, text)
+
+    def test_fil_med_fel_agare_eller_lank_ignoreras(self):
+        uid = os.getuid()
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "login-at")
+            with open(p, "w") as f:
+                f.write("1700000000")
+            self.assertIsNone(vt.read_login_time(p, uid + 1))  # ägs inte av gästkontot
+            link = os.path.join(d, "link")
+            os.symlink(p, link)
+            self.assertIsNone(vt.read_login_time(link, uid))  # följer inte länkar
+            os.link(p, os.path.join(d, "hard"))
+            self.assertIsNone(vt.read_login_time(p, uid))  # fler hårda länkar
+
+
 if __name__ == "__main__":
     unittest.main()

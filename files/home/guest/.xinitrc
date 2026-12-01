@@ -323,6 +323,8 @@ elif [ "$COMPUTER_TYPE" != "searchcomputer" ] && [ "$COMPUTER_TYPE" != "signage"
     # Rensa filerna
     rm -f "$CURRENT_BOOKING_ID_FILE"
     rm -f "$CURRENT_ALMA_USER_ID_FILE"
+    # Besöksräknaren (visit_tracker.py) räknar bara besök efter en inloggning
+    rm -f /run/publicom-guest/login-at
 
     current_user=$(whoami)
     log_message "Current user: $current_user"
@@ -367,6 +369,9 @@ elif [ "$COMPUTER_TYPE" != "searchcomputer" ] && [ "$COMPUTER_TYPE" != "signage"
 
         # Spara create_by från bokningen(för att visa usernamen i tint2)
         echo "$create_by" > "$CURRENT_ALMA_USER_ID_FILE"
+
+        # Tid för inloggningen till besöksräknaren (visit_tracker.py)
+        date +%s > /run/publicom-guest/login-at 2>/dev/null
 
         current_time=$(date +%s)
         seconds=$((end_time - current_time))

@@ -154,6 +154,14 @@ done
 if [ -f /etc/tmpfiles.d/publicom-guest.conf ]; then
     systemd-tmpfiles --create /etc/tmpfiles.d/publicom-guest.conf
 fi
+# Firmware-metadata (fwupd-refresh) ska inte hämtas av en kioskdator: tjänsten gör inget nyttigt här och
+# misslyckas ofta i KTH:s nät, vilket syns som ett falskt fel i statusrapporten. Firmware uppdateras för hand (fwupdmgr).
+for unit in fwupd-refresh.timer fwupd-refresh.service; do
+    if [ "$(systemctl is-enabled "$unit" 2>/dev/null)" != "masked" ]; then
+        systemctl mask --now "$unit" 2>/dev/null
+        systemctl reset-failed "$unit" 2>/dev/null
+    fi
+done
 # Regeln för diskens energisparläge gäller direkt (och efter varje start)
 if changed "/etc/udev/rules.d/*" || changed "/usr/local/bin/disk-apm.sh"; then
     udevadm control --reload

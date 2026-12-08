@@ -177,6 +177,8 @@ fi
 apt install -y unattended-upgrades
 # Snap-paket (Chromium) uppdateras bara nattetid
 snap set system refresh.timer=02:00-04:00
+# Ingen automatisk hämtning av firmware-metadata (misslyckas ofta i KTH:s nät och syns som fel i statusrapporten). deploy.sh gör samma sak vid varje start.
+systemctl mask fwupd-refresh.timer fwupd-refresh.service 2>/dev/null || true
 
 # Inaktivera automatiska uppdateringsmeddelanden
 apt remove -y update-notifier update-notifier-common

@@ -328,7 +328,7 @@ update-initramfs -u
 BROKEN=""
 command -v chromium-browser > /dev/null || BROKEN="$BROKEN\n  - kommandot chromium-browser saknas (apt install -y --no-install-recommends chromium-browser)"
 if snap list chromium > /dev/null 2>&1; then
-    UNLINKED=$(snap connections chromium 2>/dev/null | awk '$1 ~ /^content/ && $3 == "-" {print $2}')
+    UNLINKED=$(snap connections chromium 2>/dev/null | awk '$1 ~ /^content/ && $3 == "-" && $2 ~ /:(gnome|gtk|mesa|gpu)/ {print $2}')
     for plug in $UNLINKED; do
         BROKEN="$BROKEN\n  - Chromiums gränssnitt $plug saknar källa (snap install ${plug#chromium:}, sedan snap connections chromium)"
     done

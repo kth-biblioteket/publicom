@@ -5,4 +5,4 @@ mode:           one
 selected:       0
 
 programs: \
-- GL:   glslideshow -root -duration 15 -zoom 100 -pan 15 -fade 5 \n\
+- GL:   glslideshow -root -duration 15 -transition 5 -zoom 100 -pan 0 -fade 0 \n\

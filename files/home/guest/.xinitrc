@@ -173,7 +173,7 @@ echo -e "/usr/local/bin/icons/icons8-green-circle-32.png\n " > /tmp/tint2_inacti
 
 # Skärmsläckarens inställningar skapas från mallen vid varje session. deploy.sh uppdaterar bara mallen,
 # så att xscreensaver (som läser om ~/.xscreensaver när den ändras) inte påverkas mitt i en session.
-# Tid per bild och övertoning: bara heltal accepteras, övertoningen måste vara kortare än bildtiden.
+# Tid per bild och övertoning (glslideshow byter bild när -pan har gått, därför sätts -pan lika med bildtiden): bara heltal accepteras, övertoningen måste vara kortare än bildtiden.
 SS_DURATION=15; SS_FADE=5
 [[ "$SCREENSAVER_DURATION" =~ ^[0-9]+$ ]] && [ "$SCREENSAVER_DURATION" -ge 1 ] && SS_DURATION=$SCREENSAVER_DURATION
 [[ "$SCREENSAVER_FADE" =~ ^[0-9]+$ ]] && SS_FADE=$SCREENSAVER_FADE
@@ -182,6 +182,7 @@ SS_DURATION=15; SS_FADE=5
 sed -e "s/^timeout:.*$/timeout: ${SCREENSAVER_IDLE:-00:30:00}/" \
     -e "s/glslideshow -root -duration [0-9]* /glslideshow -root -duration $SS_DURATION /" \
     -e "s/-fade [0-9]* /-fade $SS_FADE /" \
+    -e "s/-pan [0-9]* /-pan $SS_DURATION /" \
     /usr/local/share/publicom/xscreensaver > /home/guest/.xscreensaver
 
 # Funktion för att dölja muspekaren på signagedatorer

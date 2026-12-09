@@ -32,7 +32,7 @@ esac
 [ -n "$token" ] || exit 0
 
 remote=$(curl -fsS --max-time 15 -H "Authorization: Bearer $token" -H "Accept: application/json" \
-    "$REMOTE_CONFIG_URL&format=json" 2>/dev/null | jq -r '.version // empty' 2>/dev/null | tr -dc 'a-zA-Z0-9')
+    "$REMOTE_CONFIG_URL&format=json&watch=1" 2>/dev/null | jq -r '.version // empty' 2>/dev/null | tr -dc 'a-zA-Z0-9')
 [ -n "$remote" ] || exit 0
 
 local_version=$(head -c 64 "$VERSION_FILE" 2>/dev/null | tr -dc 'a-zA-Z0-9')

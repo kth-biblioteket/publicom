@@ -140,7 +140,7 @@ done
 # Skyltar kontrollerar var minut om inställningarna ändrats (signage_config_watch.sh); övriga datorer gör det inte.
 # Typen avgörs av configfilen som init.sh nyss hämtade.
 if [ -f /etc/systemd/system/signage-config-watch.timer ]; then
-    if grep -qx 'COMPUTER_TYPE=signage' /usr/local/bin/config/.config 2>/dev/null; then
+    if grep -Eq "^COMPUTER_TYPE=[\"']?signage[\"']?\$" /usr/local/bin/config/.config 2>/dev/null; then
         systemctl is-enabled -q signage-config-watch.timer || { systemctl daemon-reload; systemctl enable --now signage-config-watch.timer; }
     elif systemctl is-enabled -q signage-config-watch.timer 2>/dev/null; then
         systemctl disable --now signage-config-watch.timer

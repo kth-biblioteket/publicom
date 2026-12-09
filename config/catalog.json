@@ -63,6 +63,12 @@
     { "key": "SCREENSAVER_IDLE", "label": "Starta skärmsläckaren efter", "group": "skarmslackare", "types": ["searchcomputer", "guestcomputer"], "type": "string",
       "default": "00:30:00", "example": "00:30:00",
       "help": "Tid utan aktivitet, skrivs timmar:minuter:sekunder." },
+    { "key": "SCREENSAVER_DURATION", "label": "Sekunder per bild i skärmsläckaren", "group": "skarmslackare", "types": ["searchcomputer", "guestcomputer"], "type": "int", "unit": "sekunder",
+      "default": "15", "example": "15", "advanced": true,
+      "help": "Hur länge varje bild visas innan nästa tar över. Ogiltigt värde ger 15." },
+    { "key": "SCREENSAVER_FADE", "label": "Övertoning mellan bilder (sekunder)", "group": "skarmslackare", "types": ["searchcomputer", "guestcomputer"], "type": "int", "unit": "sekunder",
+      "default": "5", "example": "5", "advanced": true,
+      "help": "Hur lång övertoningen mellan två bilder är. Måste vara kortare än tiden per bild, annars används 5. Ogiltigt värde ger 5." },
     { "key": "SCREENSAVER_FILES", "label": "Bilder i skärmsläckaren", "group": "skarmslackare", "types": ["searchcomputer", "guestcomputer"], "type": "csv",
       "options": [
         { "value": "screen_bg_kth_logo_navy_search.png", "label": "Sökdator (Primo), mörkblå", "preview": "screensaver/screen_bg_kth_logo_navy_search.png" },

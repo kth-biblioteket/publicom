@@ -173,9 +173,7 @@ echo -e "/usr/local/bin/icons/icons8-green-circle-32.png\n " > /tmp/tint2_inacti
 
 # Skärmsläckarens inställningar skapas från mallen vid varje session. deploy.sh uppdaterar bara mallen,
 # så att xscreensaver (som läser om ~/.xscreensaver när den ändras) inte påverkas mitt i en session.
-# Tid per bild (SCREENSAVER_DURATION) och byteslängd (SCREENSAVER_FADE): bara heltal accepteras, bytet måste vara kortare än bildtiden.
-# Panorering är avstängd (-pan 0 -fade 0 i mallen): med den byter glslideshow bild först efter två panoreringar och flimrar
-# mitt emellan. Utan den gäller -duration exakt och -transition är längden på bytet (övertoning, glidning, vändning eller snurr).
+# Tid per bild och övertoning (glslideshow byter bild när -pan har gått, därför sätts -pan lika med bildtiden): bara heltal accepteras, övertoningen måste vara kortare än bildtiden.
 SS_DURATION=15; SS_FADE=5
 [[ "$SCREENSAVER_DURATION" =~ ^[0-9]+$ ]] && [ "$SCREENSAVER_DURATION" -ge 1 ] && SS_DURATION=$SCREENSAVER_DURATION
 [[ "$SCREENSAVER_FADE" =~ ^[0-9]+$ ]] && SS_FADE=$SCREENSAVER_FADE
@@ -183,7 +181,8 @@ SS_DURATION=15; SS_FADE=5
 [ "$SS_FADE" -lt "$SS_DURATION" ] || SS_FADE=0
 sed -e "s/^timeout:.*$/timeout: ${SCREENSAVER_IDLE:-00:30:00}/" \
     -e "s/glslideshow -root -duration [0-9]* /glslideshow -root -duration $SS_DURATION /" \
-    -e "s/-transition [0-9]* /-transition $SS_FADE /" \
+    -e "s/-fade [0-9]* /-fade $SS_FADE /" \
+    -e "s/-pan [0-9]* /-pan $SS_DURATION /" \
     /usr/local/share/publicom/xscreensaver > /home/guest/.xscreensaver
 
 # Funktion för att dölja muspekaren på signagedatorer

@@ -137,6 +137,15 @@ for unit in heartbeat.timer publicom-maintenance-login.service visit-tracker.ser
         systemctl enable --now "$unit"
     fi
 done
+# Skyltar kontrollerar var minut om inställningarna ändrats (signage_config_watch.sh); övriga datorer gör det inte.
+# Typen avgörs av configfilen som init.sh nyss hämtade.
+if [ -f /etc/systemd/system/signage-config-watch.timer ]; then
+    if grep -qx 'COMPUTER_TYPE=signage' /usr/local/bin/config/.config 2>/dev/null; then
+        systemctl is-enabled -q signage-config-watch.timer || { systemctl daemon-reload; systemctl enable --now signage-config-watch.timer; }
+    elif systemctl is-enabled -q signage-config-watch.timer 2>/dev/null; then
+        systemctl disable --now signage-config-watch.timer
+    fi
+fi
 # En ny version av besöksräknaren gäller först när tjänsten startas om (gör inget om den inte körs)
 if changed "/usr/local/bin/visit_tracker.*" || changed "/etc/systemd/system/visit-tracker.service"; then
     systemctl try-restart visit-tracker.service

@@ -28,6 +28,8 @@ COMPUTER_TYPE=""
 # shellcheck disable=SC1091
 source /usr/local/bin/config_lib.sh
 load_config /usr/local/bin/config/.config 2>/dev/null || true
+# Skylt: ingen använder den och en ändrad spellista ska slå igenom snabbt, så skyddet mot upprepning är kortare
+[ "$COMPUTER_TYPE" == "signage" ] && [ "$MODE" == "reload" ] && MIN_INTERVAL=60
 
 mkdir -p "$STATE_DIR"
 

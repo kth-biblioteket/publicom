@@ -18,6 +18,7 @@
 0755 root:root   /usr/local/bin/update_tint_computer_name.sh
 0755 root:root   /usr/local/bin/open_terminal.sh
 0755 root:root   /usr/local/bin/heartbeat.sh
+0755 root:root   /usr/local/bin/signage_config_watch.sh
 0755 root:root   /usr/local/bin/reload_config.sh
 0755 root:root   /usr/local/bin/visit_tracker.py
 0755 root:root   /usr/local/bin/login_session.sh
@@ -107,6 +108,8 @@
 0644 root:root   /etc/systemd/system/publicom-maintenance-login.service
 0644 root:root   /etc/systemd/system/heartbeat.service
 0644 root:root   /etc/systemd/system/heartbeat.timer
+0644 root:root   /etc/systemd/system/signage-config-watch.service
+0644 root:root   /etc/systemd/system/signage-config-watch.timer
 0644 root:root   /etc/systemd/system/visit-tracker.service
 0644 root:root   /etc/systemd/system/publicom-reload.service
 0644 root:root   /etc/systemd/system/publicom-reboot.service

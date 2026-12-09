@@ -87,8 +87,15 @@ wait_for_dns "$REMOTE_CONFIG_URL"
 safe_download "$REMOTE_CONFIG_URL" /usr/local/bin/config/.config env "${PUBLICOM_DEVICE_TOKEN:-$HEARTBEAT_TOKEN}"
 # Nollställ så att värdet från den gamla filen inte ligger kvar om den nya saknar det.
 # load_config (inte source) så att den nyss hämtade filen inte kan köra kod som root.
-unset PUBLICOM_BRANCH HEARTBEAT_INTERVAL
+unset PUBLICOM_BRANCH HEARTBEAT_INTERVAL PUBLICOM_CONFIG_VERSION
 load_config "$ENV_FILE"
+
+# Versionen av inställningarna som datorn nu kör: statusrapporten (heartbeat.sh) skickar den till admin, och
+# signage_config_watch.sh jämför med den. Bara siffror och bokstäver sparas.
+mkdir -p /var/lib/publicom
+if [[ "$PUBLICOM_CONFIG_VERSION" =~ ^[A-Za-z0-9]+$ ]]; then
+    printf '%s\n' "$PUBLICOM_CONFIG_VERSION" > /var/lib/publicom/config-version
+fi
 
 # Branch som filerna hämtas från. publicomtools skriver inte standardvärden i configfilen, så utan PUBLICOM_BRANCH
 # gäller stable (som i deploy.sh och install.sh). Förut föll den tillbaka på main och hämtade ingen kod alls.

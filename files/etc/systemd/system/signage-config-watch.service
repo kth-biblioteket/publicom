@@ -1,0 +1,8 @@
+[Unit]
+Description=Skylt: kontrollera om inställningarna ändrats i publicomtools
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/signage_config_watch.sh
+Nice=10

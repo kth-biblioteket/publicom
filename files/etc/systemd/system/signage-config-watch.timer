@@ -1,0 +1,10 @@
+[Unit]
+Description=Skylt: kontrollera inställningarna var minut (bara skyltar, aktiveras av deploy.sh)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

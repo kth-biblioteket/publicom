@@ -38,7 +38,10 @@ Vad en angripare kan göra och vad som skyddar mot det.
 ## Säkerhetshändelser i statusrapporten
 
 `heartbeat.sh` skickar med `security` i varje statusrapport: antal misslyckade SSH-försök och `su`-försök sedan förra rapporten,
-och lyckade SSH-inloggningar (användare@adress). Det läses ur systemloggen och sparas inte lokalt. En angripare med root kan rensa
+och lyckade SSH-inloggningar (användare@adress), samt per källadress (de tio med flest försök) antal, provade användarnamn och senaste försök
+(`sshFailedFrom`) och vem som provat `su` mot vilket konto (`suFailedBy`). Användarnamn som inte finns på datorn och inte är vanliga
+attackkonton (root, admin, ubuntu …) redovisas som `(annat)`, eftersom folk ibland skriver sitt lösenord där användarnamnet ska stå.
+Det läses ur systemloggen och sparas inte lokalt. En angripare med root kan rensa
 loggen på datorn, så för riktig uppföljning behövs en central logg. Visning i publicomtools kräver att servern tar emot fältet.
 
 ## Efterkontroll på datorn

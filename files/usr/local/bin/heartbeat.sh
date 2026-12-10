@@ -69,12 +69,34 @@ if [ -z "$since_epoch" ] || [ "$since_epoch" -gt "$now_epoch" ] || [ $((now_epoc
 fi
 sshd_log=$(journalctl -t sshd --since "@$since_epoch" --no-pager -q -o cat 2>/dev/null)
 su_log=$(journalctl -t su --since "@$since_epoch" --no-pager -q -o cat 2>/dev/null)
-ssh_failed=$(printf '%s\n' "$sshd_log" | grep -cE "Failed (password|publickey)|Invalid user|authentication failure")
-su_failed=$(printf '%s\n' "$su_log" | grep -ciE "FAILED su|authentication failure")
+ssh_failed=$(printf '%s\n' "$sshd_log" | grep -cE "^Failed (password|publickey) for ")   # en rad per försök (som sshFailedFrom nedan)
+su_failed=$(printf '%s\n' "$su_log" | grep -ciE "authentication failure;")   # PAM-raden: en per försök (FAILED su-raden är samma försök)
 ssh_logins=$(printf '%s\n' "$sshd_log" | sed -nE 's/^Accepted [a-z-]+ for ([^ ]+) from ([^ ]+) .*/\1@\2/p' | head -n 10)
+# Detaljer för att kunna be IT spärra adresser och konton: de tio adresser som försökt mest (antal, provade användarnamn,
+# senaste försök) och vem som provat su mot vilket konto. Användarnamn som inte finns på datorn och inte är vanliga
+# attackkonton redovisas som "(annat)": folk skriver ibland sitt lösenord där användarnamnet ska stå, och det ska inte sparas.
+known_users=$( { getent passwd | cut -d: -f1; printf '%s\n' root admin administrator ubuntu user test guest pi oracle postgres git ftp support ansible deploy www-data; } )
+ssh_from=$(journalctl -t sshd --since "@$since_epoch" --no-pager -q -o short-unix 2>/dev/null \
+    | sed -nE 's/^([0-9]+)\.[0-9]+ [^ ]+ sshd(\[[0-9]+\])?: Failed (password|publickey) for (invalid user )?(.*) from ([0-9a-fA-F:.]+) port [0-9]+.*/\1 \6 \5/p' \
+    | jq -R -s -c --arg known "$known_users" '
+        ($known | split("\n")) as $k
+        | [split("\n")[] | select(length > 0) | capture("^(?<t>[0-9]+) (?<a>[0-9a-fA-F:.]{2,45}) (?<u>.*)$")?]
+        | group_by(.a)
+        | map({addr: .[0].a, n: length,
+               users: ([.[].u | . as $x | if ($k | any(. == $x)) then $x else "(annat)" end] | unique | .[:5]),
+               last: (map(.t | tonumber) | max)})
+        | sort_by(-.n) | .[:10]' 2>/dev/null || echo "[]")
+su_by=$(printf '%s\n' "$su_log" \
+    | sed -nE 's/.*authentication failure;.* tty=([^ ]*) ruser=([^ ]*) rhost=[^ ]* +user=([^ ]*).*/\2 \3 \1/p' \
+    | jq -R -s -c '
+        [split("\n")[] | select(length > 0) | capture("^(?<u>[a-zA-Z0-9_.-]{1,64}) (?<g>[a-zA-Z0-9_.-]{1,64}) (?<t>[a-zA-Z0-9/_.-]{0,64})$")?]
+        | group_by([.u, .g, .t])
+        | map({user: .[0].u, target: .[0].g, tty: .[0].t, n: length})
+        | sort_by(-.n) | .[:5]' 2>/dev/null || echo "[]")
 security=$(jq -n --argjson window "$((now_epoch - since_epoch))" --argjson sshFailed "${ssh_failed:-0}" --argjson suFailed "${su_failed:-0}" \
-    --arg logins "$ssh_logins" \
-    '{windowSeconds: $window, sshFailed: $sshFailed, suFailed: $suFailed, sshLogins: ($logins | split("\n") | map(select(length > 0)))}' 2>/dev/null || echo null)
+    --arg logins "$ssh_logins" --argjson from "${ssh_from:-[]}" --argjson sub "${su_by:-[]}" \
+    '{windowSeconds: $window, sshFailed: $sshFailed, suFailed: $suFailed, sshLogins: ($logins | split("\n") | map(select(length > 0))),
+      sshFailedFrom: $from, suFailedBy: $sub}' 2>/dev/null || echo null)
 
 payload=$(jq -n \
     --argjson clientVersion "$CLIENT_VERSION" \

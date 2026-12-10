@@ -59,6 +59,23 @@ if [ -s "$VISITS_FILE" ]; then
     visits=$(head -n "$visits_sent" "$VISITS_FILE" | jq -sc '[.[] | select(type == "object")]' 2>/dev/null) || visits="null"
 fi
 
+# Säkerhetshändelser sedan förra lyckade rapporten: misslyckade SSH- och su-försök och lyckade SSH-inloggningar (användare@adress).
+# Läses ur systemloggen. Första gången, eller om förra tidpunkten är för gammal, räknas de senaste 10 minuterna.
+SECURITY_STATE="/var/lib/publicom/security-since"
+now_epoch=$(date +%s)
+since_epoch=$(head -c 12 "$SECURITY_STATE" 2>/dev/null | tr -dc '0-9')
+if [ -z "$since_epoch" ] || [ "$since_epoch" -gt "$now_epoch" ] || [ $((now_epoch - since_epoch)) -gt 86400 ]; then
+    since_epoch=$((now_epoch - 600))
+fi
+sshd_log=$(journalctl -t sshd --since "@$since_epoch" --no-pager -q -o cat 2>/dev/null)
+su_log=$(journalctl -t su --since "@$since_epoch" --no-pager -q -o cat 2>/dev/null)
+ssh_failed=$(printf '%s\n' "$sshd_log" | grep -cE "Failed (password|publickey)|Invalid user|authentication failure")
+su_failed=$(printf '%s\n' "$su_log" | grep -ciE "FAILED su|authentication failure")
+ssh_logins=$(printf '%s\n' "$sshd_log" | sed -nE 's/^Accepted [a-z-]+ for ([^ ]+) from ([^ ]+) .*/\1@\2/p' | head -n 10)
+security=$(jq -n --argjson window "$((now_epoch - since_epoch))" --argjson sshFailed "${ssh_failed:-0}" --argjson suFailed "${su_failed:-0}" \
+    --arg logins "$ssh_logins" \
+    '{windowSeconds: $window, sshFailed: $sshFailed, suFailed: $suFailed, sshLogins: ($logins | split("\n") | map(select(length > 0)))}' 2>/dev/null || echo null)
+
 payload=$(jq -n \
     --argjson clientVersion "$CLIENT_VERSION" \
     --arg host "${PUBLICOM_HOST:-$(hostname)}" \
@@ -82,6 +99,7 @@ payload=$(jq -n \
     --argjson intervalMinutes "${interval:-5}" \
     --argjson visits "${visits:-null}" \
     --argjson pending "${pending:-null}" \
+    --argjson security "${security:-null}" \
     '{
         clientVersion: $clientVersion,
         host: $host,
@@ -104,7 +122,8 @@ payload=$(jq -n \
         configVersion: $configVersion,
         intervalMinutes: $intervalMinutes,
         visits: $visits,
-        pendingAction: $pending
+        pendingAction: $pending,
+        security: $security
     } | with_entries(select(.value != null and .value != ""))')
 
 if [ -z "$payload" ]; then
@@ -133,6 +152,9 @@ if [ "$visits_sent" -gt 0 ] && [ "$(echo "$response" | jq -r '.visitsAck // fals
         sed -i "1,${visits_sent}d" "$VISITS_FILE"
     ) 9> "$VISITS_FILE.lock"
 fi
+
+# Rapporten kom fram: nästa räknar händelser från den här tidpunkten
+mkdir -p "$(dirname "$SECURITY_STATE")" && echo "$now_epoch" > "$SECURITY_STATE"
 
 # Knappar i publicomtools: "Starta om datorn" (reboot) och "Hämta nya inställningar nu" (reload).
 # --no-block: väntar inte på att datorn blir ledig. Körs tjänsten redan (väntar) gör start ingenting.

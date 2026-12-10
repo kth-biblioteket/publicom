@@ -13,7 +13,8 @@ Vad en angripare kan göra och vad som skyddar mot det.
   Grundpolicyn följer koden, så en GitHub-gren som inte nås kan inte låsa kvar en gammal policy.
 - **CUPS:** webbgränssnittet av, ingen jobbhistorik eller sparade filer (alla gäster är användaren `guest`).
 - **Gästens hem rensas** vid varje session (`clean-up.sh`). Chromium kör inkognito med ny profil.
-- **Inga terminalprogram eller inställningspaneler.** Avahi och Bluetooth av. cron/at bara för root och kthb.
+- **Ingen terminal på skärmen som standard.** Genvägen Ctrl+Shift+T (`ADMIN_TERMINAL`) är av, och när den slås på kräver den kthb-lösenordet.
+  Inga inställningspaneler. Avahi och Bluetooth av. cron/at bara för root och kthb.
 - **Brandvägg:** bara SSH från *SSH tillåts från*. VNC bara via SSH-tunnel. USB-lagring blockerad.
 - **Automatiska säkerhetsuppdateringar**, med omstart 03:30 vid behov.
 - **Inga GitHub-tokens på datorerna.** EZproxy-listan (privat repo) hämtas via publicomtools.
@@ -33,6 +34,12 @@ Vad en angripare kan göra och vad som skyddar mot det.
 - **EZproxy-token** (`EZPROXY_GITHUB_TOKEN` i publicomtools): fine-grained, endast *Contents: Read* på `kth-biblioteket/ezproxy`.
   Den nuvarande (`publiccomputers`, användaren "kthbiblioteket") **går ut 24 november 2027**. Förnya i god tid.
 - **Nät:** lägg publika datorer i ett eget nät (VLAN), så att interna tjänster inte nås bara för att trafiken kommer från KTH-nätet.
+
+## Säkerhetshändelser i statusrapporten
+
+`heartbeat.sh` skickar med `security` i varje statusrapport: antal misslyckade SSH-försök och `su`-försök sedan förra rapporten,
+och lyckade SSH-inloggningar (användare@adress). Det läses ur systemloggen och sparas inte lokalt. En angripare med root kan rensa
+loggen på datorn, så för riktig uppföljning behövs en central logg. Visning i publicomtools kräver att servern tar emot fältet.
 
 ## Efterkontroll på datorn
 

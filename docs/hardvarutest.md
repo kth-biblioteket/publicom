@@ -92,7 +92,7 @@ Anteckningar:
 - [ ] Ett USB-minne som sätts i monteras inte och syns inte
 
 **Terminal**
-- [ ] Ctrl+Shift+T och kthb-lösenordet ger ett skal
+- [ ] Ctrl+Shift+T gör ingenting när `ADMIN_TERMINAL` inte är `true`; med `true` ger kthb-lösenordet ett skal
 - [ ] Fel lösenord stänger fönstret efter cirka 4 s
 
 **Utloggning och inaktivitet**

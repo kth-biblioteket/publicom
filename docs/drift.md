@@ -139,8 +139,9 @@ klartext under *Att göra*.
   ```bash
   ssh -L 5900:localhost:5900 kthb@<dator>
   ```
-- **Terminal i gästsessionen:** Ctrl+Shift+T öppnar `xterm` med `su -l kthb`, så den kräver kthb-kontots lösenord. Fel lösenord
-  stänger fönstret efter 4 s (`pam_faildelay`). Kontot låses aldrig.
+- **Terminal i gästsessionen:** av som standard (`ADMIN_TERMINAL=false`). Slås den på (`true`, bland de tekniska inställningarna)
+  öppnar Ctrl+Shift+T `xterm` med `su -l kthb`, så den kräver kthb-kontots lösenord. Fel lösenord stänger fönstret efter 4 s
+  (`pam_faildelay`). Kontot låses aldrig. Annars når man datorn via SSH eller underhållsläget (GRUB, se nedan).
 
 ## Underhållsläge och GRUB
 

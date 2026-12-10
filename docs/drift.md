@@ -34,6 +34,11 @@ Datorn får beskedet med nästa statusrapport (inom 5 minuter, eller intervallet
 statusrapport, `publicom-reboot.service` (`reload_config.sh reboot`) väntar tills ingen använder datorn och startar
 sedan om den. Högst en gång per halvtimme. Begäran räknas som utförd när datorn har startat om efter den.
 
+**Stänga av från admin (bara administratörer):** knappen **Stäng av datorn…**. Samma väg: `publicom-shutdown.service`
+(`reload_config.sh shutdown`) väntar tills ingen använder datorn (en skylt stängs av direkt) och kör sedan `systemctl poweroff`.
+Datorn startas igen bara med strömknappen, eller Wake-on-LAN om det är påslaget i BIOS och nätverkskortet. Servern måste rensa
+begäran så fort den har lämnat den till datorn, annars stängs datorn av igen vid nästa uppstart.
+
 Utan omstart, för hand via SSH (avslutar en pågående gästsession):
 ```bash
 sudo systemctl restart init.service allowlist_from_ezproxy.service && sudo systemctl restart guest.service

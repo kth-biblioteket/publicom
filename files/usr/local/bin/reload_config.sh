@@ -10,7 +10,9 @@
 #                             och kod (init.service), bygger om webbläsarens regler
 #                             (allowlist_from_ezproxy.service) och startar en ny gästsession.
 #   reload_config.sh reboot   "Starta om datorn" (publicom-reboot.service).
-# Väntar i båda fallen tills ingen använder datorn.
+#   reload_config.sh shutdown "Stäng av datorn" (publicom-shutdown.service): samma väntan, sedan systemctl poweroff.
+#                             Datorn startas bara igen med strömknappen (eller Wake-on-LAN om det är påslaget).
+# Väntar i alla fallen tills ingen använder datorn.
 
 MODE="${1:-reload}"
 STATE_DIR="/var/lib/publicom"
@@ -20,6 +22,7 @@ CHECK_EVERY=30          # sekunder mellan kontrollerna
 GIVE_UP_AFTER=$((8 * 3600))
 MIN_INTERVAL=$((5 * 60))
 [ "$MODE" == "reboot" ] && MIN_INTERVAL=$((30 * 60))
+[ "$MODE" == "shutdown" ] && MIN_INTERVAL=60
 
 log() { echo "$*"; logger -t publicom-reload "$*"; }
 
@@ -107,6 +110,11 @@ touch "$STAMP"
 if [ "$MODE" == "reboot" ]; then
     log "Startar om datorn (begärt från publicomtools)"
     systemctl reboot
+    exit 0
+fi
+if [ "$MODE" == "shutdown" ]; then
+    log "Stänger av datorn (begärt från publicomtools)"
+    systemctl poweroff
     exit 0
 fi
 log "Hämtar nya inställningar"

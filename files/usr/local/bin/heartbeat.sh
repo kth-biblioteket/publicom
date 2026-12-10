@@ -178,10 +178,12 @@ fi
 # Rapporten kom fram: nästa räknar händelser från den här tidpunkten
 mkdir -p "$(dirname "$SECURITY_STATE")" && echo "$now_epoch" > "$SECURITY_STATE"
 
-# Knappar i publicomtools: "Starta om datorn" (reboot) och "Hämta nya inställningar nu" (reload).
+# Knappar i publicomtools: "Starta om datorn" (reboot), "Stäng av datorn" (shutdown, bara administratörer) och "Hämta nya inställningar nu" (reload).
 # --no-block: väntar inte på att datorn blir ledig. Körs tjänsten redan (väntar) gör start ingenting.
 if [ "$(echo "$response" | jq -r '.reboot // false' 2>/dev/null)" == "true" ]; then
     systemctl start --no-block publicom-reboot.service
+elif [ "$(echo "$response" | jq -r '.shutdown // false' 2>/dev/null)" == "true" ]; then
+    systemctl start --no-block publicom-shutdown.service
 elif [ "$(echo "$response" | jq -r '.reload // false' 2>/dev/null)" == "true" ]; then
     systemctl start --no-block publicom-reload.service
 fi

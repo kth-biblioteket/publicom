@@ -8,6 +8,8 @@
 # intervallet i HEARTBEAT_INTERVAL (heartbeat.timer, satt av init.sh).
 # Körs av heartbeat.timer. Gör ingenting om HEARTBEAT_URL (config) eller
 # PUBLICOM_DEVICE_TOKEN (.secrets) saknas.
+#   heartbeat.sh final shutdown|reboot   sista rapporten precis före avstängning/omstart (reload_config.sh):
+#       samma rapport med stopping satt, kort timeout, och ingen åtgärd ur svaret.
 
 ENV_FILE="/usr/local/bin/config/.config"
 SECRET_FILE="/usr/local/bin/secrets/.secrets"
@@ -15,6 +17,13 @@ DEPLOYED_FILE="/var/lib/publicom/deployed"
 # Avslutade besök från visit_tracker.py, en JSON-rad per besök
 VISITS_FILE="/var/lib/publicom/visits.jsonl"
 CLIENT_VERSION=1
+# Sista rapporten före avstängning/omstart: "final shutdown" eller "final reboot"
+STOPPING=""
+CURL_TIMEOUT=20
+if [ "$1" == "final" ] && { [ "$2" == "shutdown" ] || [ "$2" == "reboot" ]; }; then
+    STOPPING="$2"
+    CURL_TIMEOUT=8
+fi
 
 source /usr/local/bin/config_lib.sh
 load_config "$ENV_FILE"
@@ -122,6 +131,7 @@ payload=$(jq -n \
     --argjson visits "${visits:-null}" \
     --argjson pending "${pending:-null}" \
     --argjson security "${security:-null}" \
+    --arg stopping "$STOPPING" \
     '{
         clientVersion: $clientVersion,
         host: $host,
@@ -145,7 +155,8 @@ payload=$(jq -n \
         intervalMinutes: $intervalMinutes,
         visits: $visits,
         pendingAction: $pending,
-        security: $security
+        security: $security,
+        stopping: $stopping
     } | with_entries(select(.value != null and .value != ""))')
 
 if [ -z "$payload" ]; then
@@ -160,7 +171,7 @@ echo "Authorization: Bearer $HEARTBEAT_TOKEN" > "$HEADER_FILE"
 
 # Avslutar med 0 även vid fel, så att tillfälliga nätverksfel inte
 # markerar tjänsten som kraschad
-if ! response=$(echo "$payload" | curl -fsS --max-time 20 -X POST \
+if ! response=$(echo "$payload" | curl -fsS --max-time "$CURL_TIMEOUT" -X POST \
     -H "Content-Type: application/json" -H @"$HEADER_FILE" \
     --data-binary @- "$HEARTBEAT_URL"); then
     echo "Error: heartbeat till $HEARTBEAT_URL misslyckades" 1>&2
@@ -177,6 +188,9 @@ fi
 
 # Rapporten kom fram: nästa räknar händelser från den här tidpunkten
 mkdir -p "$(dirname "$SECURITY_STATE")" && echo "$now_epoch" > "$SECURITY_STATE"
+
+# Sista rapporten: ingen åtgärd ur svaret (datorn är på väg att stängas av eller starta om)
+[ -n "$STOPPING" ] && exit 0
 
 # Knappar i publicomtools: "Starta om datorn" (reboot), "Stäng av datorn" (shutdown, bara administratörer) och "Hämta nya inställningar nu" (reload).
 # --no-block: väntar inte på att datorn blir ledig. Körs tjänsten redan (väntar) gör start ingenting.

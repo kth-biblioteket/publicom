@@ -109,11 +109,13 @@ done
 touch "$STAMP"
 if [ "$MODE" == "reboot" ]; then
     log "Startar om datorn (begärt från publicomtools)"
+    /usr/local/bin/heartbeat.sh final reboot || true   # säger till publicomtools att datorn startar om
     systemctl reboot
     exit 0
 fi
 if [ "$MODE" == "shutdown" ]; then
     log "Stänger av datorn (begärt från publicomtools)"
+    /usr/local/bin/heartbeat.sh final shutdown || true   # säger till publicomtools att datorn stängs av
     systemctl poweroff
     exit 0
 fi

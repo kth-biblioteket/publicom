@@ -38,6 +38,9 @@ sedan om den. Högst en gång per halvtimme. Begäran räknas som utförd när d
 (`reload_config.sh shutdown`) väntar tills ingen använder datorn (en skylt stängs av direkt) och kör sedan `systemctl poweroff`.
 Datorn startas igen bara med strömknappen, eller Wake-on-LAN om det är påslaget i BIOS och nätverkskortet. Servern måste rensa
 begäran så fort den har lämnat den till datorn, annars stängs datorn av igen vid nästa uppstart.
+Precis före `poweroff` (och `reboot`) skickar datorn en sista statusrapport (`heartbeat.sh final shutdown|reboot`) med fältet
+`stopping` ("shutdown" eller "reboot"), så att publicomtools kan visa "Avstängd" eller "Startar om" direkt i stället för att
+vänta på tre uteblivna rapporter.
 
 Utan omstart, för hand via SSH (avslutar en pågående gästsession):
 ```bash

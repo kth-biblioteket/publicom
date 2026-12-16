@@ -31,6 +31,15 @@ function disable_noise_devices() {
 # så att man kan räkna hur ofta den gått
 function start_screensaver() {
   disable_noise_devices
+  # SCREENSAVER_PAGE (https-adress): en webbsida som skärmsläckare, i stället för bildspelet. xscreensaver går inte att använda
+  # till det (dess fönster ligger alltid överst), så screensaver_page.sh mäter inaktiviteten själv och visar sidan i ett Electron-fönster.
+  if [[ "$SCREENSAVER_PAGE" =~ ^https://[^[:space:]]+$ ]]; then
+    xset s off
+    xset -dpms
+    xset s noblank
+    CHROMIUM_FLAGS="$CHROMIUM_FLAGS" /usr/local/bin/screensaver_page.sh "$SCREENSAVER_PAGE" "${SCREENSAVER_IDLE:-00:30:00}" &
+    return
+  fi
   xscreensaver -no-splash &
   (
     sleep 5

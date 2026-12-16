@@ -182,3 +182,12 @@ Nästa vanliga omstart är oförändrad.
 | Datorn syns inte i admin | `journalctl -u heartbeat.service -n 5`, `PUBLICOM_DEVICE_TOKEN` i `.secrets` |
 | Datorn hänger sig helt (frusen bild, ingen loggning efter hängningen) | Disk: `journalctl -b -1 \| grep -iE "ata[0-9]\|link is slow\|I/O error"` och `sudo smartctl -A /dev/sda \| grep -E "Load_Cycle\|Power_On\|Pending\|Reallocated"`. Roterande bärbara diskar tål ca 600 000 parkeringar (`Load_Cycle_Count`); `disk-apm.sh` (udev) stänger av parkeringen (`sudo hdparm -B /dev/sda` ska visa 254). Slitna diskar byts, helst mot SSD |
 | Gästsessionen startar inte | `systemctl status guest.service`, `systemctl --failed`, underhållsläge |
+
+## Skärmsläckare som webbsida
+
+Med `SCREENSAVER_PAGE` (https-adress, gäst- och sökdator, kräver `SCREENSAVER=true`) visas en webbsida i helskärm i stället för bildspelet.
+xscreensaver används då inte, eftersom dess eget fönster alltid ligger överst. `screensaver_page.sh` (startas av `start_screensaver` i `.xinitrc`)
+mäter inaktiviteten med `xprintidle` efter `SCREENSAVER_IDLE`, öppnar `screensaver-page/main.js` (Electron, isolerad: bara https, ingen navigering,
+inga behörigheter) överst och stänger den vid första tangent, tryck eller musrörelse. Sidan laddas om var tionde minut; går den inte att ladda är skärmen svart och nytt
+försök görs varje minut. Start och slut loggas som förut: `journalctl -t publicom-idle` ("Skärmsläckare (sida): BLANK/UNBLANK"). Skärmen släcks aldrig (inget DPMS).
+Fel: `ps aux | grep screensaver-page`, och kör `sudo -u guest env DISPLAY=:0 XAUTHORITY=/home/guest/.Xauthority xprintidle` (millisekunder sedan senaste inmatning).

@@ -19,6 +19,7 @@
 0755 root:root   /usr/local/bin/open_terminal.sh
 0755 root:root   /usr/local/bin/heartbeat.sh
 0755 root:root   /usr/local/bin/signage_config_watch.sh
+0755 root:root   /usr/local/bin/screensaver_page.sh
 0755 root:root   /usr/local/bin/reload_config.sh
 0755 root:root   /usr/local/bin/visit_tracker.py
 0755 root:root   /usr/local/bin/login_session.sh
@@ -34,6 +35,7 @@
 # Kiosk (COMPUTER_TYPE=kiosk): Electron-skal med förstasida, navigering och skärmtangentbord. Körs med
 # Electron från electron-login, så ingen egen npm-installation behövs (qrcode.js ligger med, MIT).
 0644 root:root   /usr/local/bin/electron-kiosk/bar.html
+0644 root:root   /usr/local/bin/screensaver-page/main.js
 0644 root:root   /usr/local/bin/electron-kiosk/config.js
 0644 root:root   /usr/local/bin/electron-kiosk/fonts/Figtree-Bold.ttf
 0644 root:root   /usr/local/bin/electron-kiosk/fonts/Figtree-ExtraBold.ttf

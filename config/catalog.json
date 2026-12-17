@@ -270,6 +270,8 @@
       "help": "Höjden på webbsidan i fotraden, 40–400, räknat som på en skärm som är 1280 pixlar bred (liggande) eller 800 (stående)." },
     { "key": "LAUNCHER_HTML_JS", "label": "Fotraden får köra JavaScript", "group": "kiosk", "types": ["kiosk"], "type": "bool", "default": "false",
       "help": "Av som standard. Sätt på bara om sidan behöver skript, t ex för en film eller en klocka." },
+    { "key": "LAUNCHER_HTML_NATIVE", "label": "Fotraden i skärmens verkliga bredd", "group": "kiosk", "types": ["kiosk"], "type": "bool", "default": "false", "advanced": true,
+      "help": "Av som standard: fotraden ritas för 1280 pixlar bred (liggande) eller 800 (stående) och förstoras efter skärmen. På: sidan ritas för skärmens verkliga bredd, alltså till exempel 1024 eller 1080 CSS-pixlar, och skalas inte. Fotradens höjd räknas då i verkliga pixlar. Sidan måste själv klara olika bredder, till exempel med 100vw." },
     { "key": "LAUNCHER_HTML_TOUCH", "label": "Fotraden tar emot tryck", "group": "kiosk", "types": ["kiosk"], "type": "bool", "default": "false",
       "help": "Av som standard: tryck på fotraden gör ingenting. Länkar och nya fönster nekas alltid." },
     { "key": "ATTRACT_URL", "label": "Attract loop: adress", "group": "kiosk", "types": ["kiosk"], "type": "url",

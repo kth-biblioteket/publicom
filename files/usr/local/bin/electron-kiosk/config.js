@@ -249,6 +249,7 @@ function buildSettings(env, hostsText) {
       urlEn: httpsUrl(env.LAUNCHER_HTML_URL_EN), // engelsk fotrad (när besökaren valt English); saknas den visas den vanliga
       height: Math.max(40, Math.min(400, intOr(env.LAUNCHER_HTML_HEIGHT, 100))),
       js: bool(env.LAUNCHER_HTML_JS, false), touch: bool(env.LAUNCHER_HTML_TOUCH, false),
+      native: bool(env.LAUNCHER_HTML_NATIVE, false), // ritas för skärmens verkliga bredd (ingen skalning), höjden i verkliga pixlar
     },
     attract: {
       url: httpsUrl(env.ATTRACT_URL),

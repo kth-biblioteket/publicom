@@ -136,9 +136,10 @@ omdirigeringar och nya fönster nekas), egen session utan delade kakor, inga beh
 JavaScript bara om `*_JS` är på. Sidan och dess delresurser (bilder, film, typsnitt, skript) hämtas bara över https från tillåtna
 värdar (`APPS`, `WHITE_LIST`); sidans egen värd måste alltså finnas där. Film utan ljud startar av sig själv, film med ljud gör det inte.
 
-- **Fotrad** (`LAUNCHER_HTML_URL`, `_HEIGHT` 40–400 standard 100, `_JS`, `_TOUCH`): ersätter informationsfälten längst ner på
+- **Fotrad** (`LAUNCHER_HTML_URL`, `_HEIGHT` 40–400 standard 100, `_JS`, `_TOUCH`, `_NATIVE`): ersätter informationsfälten längst ner på
   förstasidan. Meddelanderaden ligger kvar ovanför. Går sidan inte att ladda (nätfel eller http-svar 400 eller högre) visas
   fälten som förut. Sidan ritas för 1280 pixlar bred (liggande) eller 800 (stående) och skalas efter fönstrets bredd, som övriga sidor.
+  Med `LAUNCHER_HTML_NATIVE` (av som standard) ritas sidan i stället för skärmens verkliga bredd, utan skalning, och `_HEIGHT` räknas i verkliga pixlar; sidan måste då själv klara olika bredder.
   Tryck på fotraden gör inget om inte `LAUNCHER_HTML_TOUCH` är på. Sidan laddas om var `LAUNCHER_REFRESH`:e minut.
   `LAUNCHER_HTML_URL_EN`: egen adress när besökaren valt English (samma tillåtna värdar). Sidan byts direkt när språket byts; saknas adressen visas den vanliga.
 - **Attract loop** (`ATTRACT_URL`, `ATTRACT_AFTER` sekunder, standard 120, 0 = av, `ATTRACT_REFRESH` minuter, standard 10,

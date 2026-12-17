@@ -48,7 +48,13 @@ const S = {
 
 const ui = (file) => path.join(__dirname, file);
 const uiViews = () => [homeView, barView, overlayView, shieldView].filter(Boolean);
+// Fotradens höjd i verkliga pixlar och i skalets designpixlar. Med LAUNCHER_HTML_NATIVE ritas sidan utan skalning och höjden är verklig
+function footerHeights(z) {
+  const f = settings.htmlFooter;
+  return f.native ? { real: f.height, design: f.height / z } : { real: Math.round(f.height * z), design: f.height };
+}
 const zoom = (w, h) => Math.min(2.5, Math.max(0.6, w / (h > w ? DESIGN_W.portrait : DESIGN_W.landscape)));
+const winZoom = () => { if (!win || win.isDestroyed()) return 1; const [w, h] = win.getContentSize(); return zoom(w, h); };
 
 /** Ramen med ikonen ovanför texten: stående skärm, eller fler än fem knappar (flikar i appläget) */
 function barStacked() {
@@ -79,7 +85,7 @@ function uiState() {
     subtitle: pick(S.lang, settings.texts.subtitle, settings.texts.subtitleEn, t.subtitle),
     footer: pick(S.lang, settings.texts.footer, settings.texts.footerEn, ''),
     info: info.view(en),
-    webFooter: footerPage && footerPage.ok && S.view === 'home' ? { height: settings.htmlFooter.height } : null,
+    webFooter: footerPage && footerPage.ok && S.view === 'home' ? { height: footerHeights(winZoom()).design } : null,
     startLabel: startLabelFor(S.lang, settings.homeMode, settings.startLabel),
     startIcon: settings.startIcon,
     canBack: S.canBack,
@@ -124,8 +130,8 @@ function layout() {
   overlayView.setBounds(S.overlay && S.overlay.type === 'error' ? { x: 0, y: 0, width: w, height: Math.max(0, h - navH) } : full);
   for (const v of [homeView, barView, kbView, overlayView, shieldView]) v.webContents.setZoomFactor(z);
   if (footerPage) {
-    const fh = Math.round(settings.htmlFooter.height * z);
-    footerPage.setZoom(z);
+    const fh = footerHeights(z).real;
+    footerPage.setZoom(settings.htmlFooter.native ? 1 : z);
     footerPage.view.setVisible(!inApp && footerPage.ok && !A.showing);
     footerPage.view.setBounds({ x: 0, y: h - fh, width: w, height: fh });
   }
